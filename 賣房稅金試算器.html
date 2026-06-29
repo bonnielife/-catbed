@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>貓宅經濟學｜賣房稅金試算器 EP03</title>
+<style>
+  :root{
+    --navy:#0a1428; --navy2:#142654; --card:#1b3360;
+    --gold:#e0c47c; --white:#f4f1e9; --red:#e04c4c; --green:#5fc88c; --muted:#9fb0d0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"PingFang TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif;
+    background:radial-gradient(circle at 50% 30%,var(--navy2),var(--navy));
+    color:var(--white); min-height:100vh; padding:20px 16px 60px;
+  }
+  .wrap{max-width:480px;margin:0 auto}
+  h1{text-align:center;color:var(--gold);font-size:1.5rem;margin-bottom:4px}
+  .sub{text-align:center;color:var(--muted);font-size:.82rem;margin-bottom:22px}
+  .panel{background:var(--card);border-radius:16px;padding:18px 16px;margin-bottom:18px;
+    box-shadow:0 4px 18px rgba(0,0,0,.3)}
+  .panel h2{font-size:1.05rem;color:var(--gold);margin-bottom:14px;
+    border-left:4px solid var(--gold);padding-left:10px}
+  label{display:block;font-size:.86rem;color:var(--muted);margin:12px 0 5px}
+  input[type=number],select{
+    width:100%;padding:11px 12px;border-radius:10px;border:1px solid #2c4a82;
+    background:#0f1f40;color:var(--white);font-size:1rem;outline:none}
+  input:focus,select:focus{border-color:var(--gold)}
+  .row{display:flex;gap:10px}
+  .row>div{flex:1}
+  .chk{display:flex;align-items:center;gap:9px;margin-top:14px;
+    background:#0f1f40;padding:11px 12px;border-radius:10px;cursor:pointer}
+  .chk input{width:20px;height:20px;accent-color:var(--gold)}
+  .chk span{font-size:.9rem}
+  .seg{display:flex;gap:8px;margin-top:6px}
+  .seg button{flex:1;padding:10px;border:1px solid #2c4a82;background:#0f1f40;
+    color:var(--muted);border-radius:10px;font-size:.88rem;cursor:pointer}
+  .seg button.on{background:var(--gold);color:var(--navy);border-color:var(--gold);font-weight:700}
+  .out{background:linear-gradient(135deg,#15305f,#0e1f40);border:1px solid var(--gold)}
+  .line{display:flex;justify-content:space-between;align-items:baseline;
+    padding:9px 0;border-bottom:1px dashed #2c4a82;font-size:.95rem}
+  .line:last-child{border-bottom:none}
+  .line .v{font-weight:700;font-size:1.05rem}
+  .big{font-size:1.05rem;color:var(--gold)}
+  .big .v{font-size:1.5rem;color:var(--gold)}
+  .net .v{color:var(--green);font-size:1.5rem}
+  .rate-tag{font-size:.78rem;color:var(--muted);margin-left:6px}
+  .note{font-size:.74rem;color:var(--muted);line-height:1.6;margin-top:14px}
+  .warn{color:var(--red)}
+  .foot{text-align:center;font-size:.72rem;color:var(--muted);margin-top:10px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🐱 賣房稅金試算器</h1>
+  <div class="sub">貓宅經濟學 EP03｜土增稅 × 房地合一稅（新制）</div>
+
+  <!-- 房地合一稅 -->
+  <div class="panel">
+    <h2>① 房地合一稅（2016 後取得 = 新制）</h2>
+    <div class="row">
+      <div><label>賣出總價（萬）</label><input type="number" id="sell" value="2000"></div>
+      <div><label>買進總價（萬）</label><input type="number" id="buy" value="1500"></div>
+    </div>
+    <label>取得＋移轉必要費用（萬）<span class="rate-tag">仲介/代書/契稅/土增稅等</span></label>
+    <input type="number" id="cost" value="100">
+
+    <label>持有年數</label>
+    <input type="number" id="years" value="3" step="0.5">
+
+    <div class="chk" onclick="toggleSelf()">
+      <input type="checkbox" id="selfuse">
+      <span>符合自住優惠（本人/配偶/子女設籍＋持有居住滿 6 年、前 6 年未出租營業）</span>
+    </div>
+  </div>
+
+  <!-- 土地增值稅 -->
+  <div class="panel">
+    <h2>② 土地增值稅（舊制新制都要繳）</h2>
+    <label>土地漲價總數額（萬）<span class="rate-tag">≈ 賣方土地公告現值漲幅</span></label>
+    <input type="number" id="land" value="300">
+    <label>適用稅率</label>
+    <div class="seg" id="landseg">
+      <button data-r="10" class="on">自用 10%</button>
+      <button data-r="20">一般 20%</button>
+      <button data-r="30">一般 30%</button>
+      <button data-r="40">一般 40%</button>
+    </div>
+  </div>
+
+  <!-- 結果 -->
+  <div class="panel out">
+    <h2>💰 試算結果</h2>
+    <div class="line"><span>課稅所得（賣−買−費用）</span><span class="v" id="r_income">—</span></div>
+    <div class="line"><span>房地合一稅率<span class="rate-tag" id="r_ratetag"></span></span><span class="v" id="r_rate">—</span></div>
+    <div class="line big"><span>房地合一稅</span><span class="v" id="r_htax">—</span></div>
+    <div class="line big"><span>土地增值稅</span><span class="v" id="r_ltax">—</span></div>
+    <div class="line big"><span>合計稅金</span><span class="v" id="r_total">—</span></div>
+    <div class="line net"><span>稅後實拿（賣−買−費用−稅）</span><span class="v" id="r_net">—</span></div>
+    <div class="note" id="r_hint"></div>
+  </div>
+
+  <div class="foot">
+    稅率依 2026 現行規定：房地合一 &lt;2年45% / 2–5年35% / 5–10年20% / &gt;10年15%；
+    自住滿6年享 400 萬免稅額、超過課 10%。<br>
+    <span class="warn">本工具為資訊整理與試算，非正式稅務建議；級距會修法，個案請洽地政士／會計師並覆查國稅局公告。</span>
+  </div>
+</div>
+
+<script>
+  let landRate = 10;
+  document.querySelectorAll('#landseg button').forEach(b=>{
+    b.onclick=()=>{
+      document.querySelectorAll('#landseg button').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on'); landRate=+b.dataset.r; calc();
+    };
+  });
+  function toggleSelf(){
+    const c=document.getElementById('selfuse'); c.checked=!c.checked; calc();
+  }
+  function fmt(w){ // 輸入單位為「萬」，輸出帶千分位
+    return (Math.round(w*10)/10).toLocaleString('zh-TW')+' 萬';
+  }
+  function houseRate(years, self){
+    if(self) return 0.10;          // 自住：超過免稅額部分 10%
+    if(years<2) return 0.45;
+    if(years<5) return 0.35;
+    if(years<10) return 0.20;
+    return 0.15;
+  }
+  function calc(){
+    const sell=+document.getElementById('sell').value||0;
+    const buy=+document.getElementById('buy').value||0;
+    const cost=+document.getElementById('cost').value||0;
+    const years=+document.getElementById('years').value||0;
+    const self=document.getElementById('selfuse').checked;
+    const land=+document.getElementById('land').value||0;
+
+    let income=sell-buy-cost;                  // 課稅所得（萬）
+    if(income<0) income=0;
+
+    const rate=houseRate(years,self);
+    let taxable=income;
+    let hint='';
+    if(self){
+      taxable=Math.max(0,income-400);          // 自住 400 萬免稅
+      hint='自住優惠：獲利 400 萬以內免稅，超過 '+fmt(taxable)+' 課 10%。';
+    }
+    const htax=taxable*rate;
+    const ltax=land*landRate/100;
+    const total=htax+ltax;
+    const net=sell-buy-cost-total;
+
+    document.getElementById('r_income').textContent=fmt(income);
+    document.getElementById('r_rate').textContent=(rate*100)+'%';
+    document.getElementById('r_ratetag').textContent=self?'(自住優惠)':'(持有 '+years+' 年)';
+    document.getElementById('r_htax').textContent=fmt(htax);
+    document.getElementById('r_ltax').textContent=fmt(ltax)+'（'+landRate+'%）';
+    document.getElementById('r_total').textContent=fmt(total);
+    document.getElementById('r_net').textContent=fmt(net);
+    document.getElementById('r_hint').textContent=hint;
+  }
+  ['sell','buy','cost','years','land'].forEach(id=>
+    document.getElementById(id).addEventListener('input',calc));
+  document.getElementById('selfuse').addEventListener('change',calc);
+  calc();
+</script>
+</body>
+</html>
